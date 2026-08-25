@@ -260,7 +260,7 @@ def prepareData(meta_data, raw_data, data_manipulation):
 
 # Write data to CSV file, simple format
 # Only supports one sensor at a time
-def write_SDS_SimpleCSV(args, data, meta_data):
+def write_SDS_SimpleCSV(args, data, meta_data, sample_frequency):
     normalize = args.normalize
     csv_start_timeslot = args.start_timeslot
     csv_stop_timeslot = args.stop_timeslot
@@ -304,8 +304,13 @@ def write_SDS_SimpleCSV(args, data, meta_data):
                 csv_timeslot -= timeslot[0]
             # Get number of samples in this record
             n_samples = len(record_row[0])
-            # Interpolate timeslots if there is more than one data point in this record
-            if n_samples > 1:
+            # Without a sample frequency, all samples are results from the same
+            # operation and therefore share the data block timeslot.
+            if sample_frequency is None:
+                sample_times = [csv_timeslot] * n_samples
+            # Interpolate timeslots for a temporal sequence containing more than
+            # one sample.
+            elif n_samples > 1:
                 # Reuse previous time difference to interpolate timeslots for final record
                 if cnt == (cnt_max-1):
                     if cnt == 0:
@@ -846,7 +851,8 @@ def main():
                     sys.exit("CSV file format only supports 1 metadata and 1 SDS file")
                 requireValueMetadata(meta_data[sensor_name[0]], "CSV")
                 createCSV(filename)
-                write_SDS_SimpleCSV(args, data[sensor_name[0]], meta_data[sensor_name[0]])
+                write_SDS_SimpleCSV(args, data[sensor_name[0]], meta_data[sensor_name[0]],
+                                    sensor_frequency[sensor_name[0]])
         else:
             readCSV(filename)
 
